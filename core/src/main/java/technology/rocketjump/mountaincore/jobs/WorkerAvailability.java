@@ -6,6 +6,9 @@ import technology.rocketjump.mountaincore.entities.components.InventoryComponent
 import technology.rocketjump.mountaincore.entities.components.creature.MilitaryComponent;
 import technology.rocketjump.mountaincore.entities.components.creature.SkillsComponent;
 import technology.rocketjump.mountaincore.entities.model.Entity;
+import technology.rocketjump.mountaincore.entities.model.physical.creature.EquippedItemComponent;
+import technology.rocketjump.mountaincore.entities.model.physical.creature.HaulingComponent;
+import technology.rocketjump.mountaincore.entities.model.physical.item.ItemEntityAttributes;
 import technology.rocketjump.mountaincore.entities.model.physical.item.ItemType;
 import technology.rocketjump.mountaincore.gamecontext.GameContext;
 import technology.rocketjump.mountaincore.gamecontext.GameContextAware;
@@ -116,11 +119,27 @@ public class WorkerAvailability implements GameContextAware {
 					: inventoryComponent.findByItemType(tool, gameContext.getGameClock())) != null) {
 				return true;
 			}
+			// A tool at work is in the hand, not the inventory: a fisher fishing with the only rod made it look missing
+			EquippedItemComponent equippedItemComponent = worker.getComponent(EquippedItemComponent.class);
+			if (equippedItemComponent != null && (isTool(equippedItemComponent.getMainHandItem(), tool, toolMaterial)
+					|| isTool(equippedItemComponent.getOffHandItem(), tool, toolMaterial))) {
+				return true;
+			}
+			HaulingComponent haulingComponent = worker.getComponent(HaulingComponent.class);
+			if (haulingComponent != null && isTool(haulingComponent.getHauledEntity(), tool, toolMaterial)) {
+				return true;
+			}
 		}
 		List<Entity> freeTools = toolMaterial != null
 				? settlementItemTracker.getItemsByTypeAndMaterial(tool, toolMaterial, true)
 				: settlementItemTracker.getItemsByType(tool, true);
 		return !freeTools.isEmpty();
+	}
+
+	private static boolean isTool(Entity item, ItemType tool, GameMaterial toolMaterial) {
+		return item != null && item.getPhysicalEntityComponent().getAttributes() instanceof ItemEntityAttributes attributes
+				&& attributes.getItemType() == tool
+				&& (toolMaterial == null || attributes.getMaterials().containsValue(toolMaterial));
 	}
 
 	private boolean usesWorkstationTool(Job job) {
