@@ -14,6 +14,7 @@ import technology.rocketjump.mountaincore.entities.model.physical.plant.PlantEnt
 import technology.rocketjump.mountaincore.entities.model.physical.plant.PlantSpecies;
 import technology.rocketjump.mountaincore.entities.model.physical.plant.PlantSpeciesGrowthStage;
 import technology.rocketjump.mountaincore.entities.model.physical.plant.PlantSpeciesSeed;
+import technology.rocketjump.mountaincore.entities.model.physical.plant.PlantSpeciesType;
 import technology.rocketjump.mountaincore.environment.model.Season;
 import technology.rocketjump.mountaincore.gamecontext.GameContext;
 import technology.rocketjump.mountaincore.jobs.model.Job;
@@ -86,6 +87,7 @@ public class FarmPlotBehaviour extends RoomBehaviourComponent implements JobCrea
 
 	@Override
 	public void infrequentUpdate(GameContext gameContext, MessageDispatcher messageDispatcher) {
+		chooseCropIfNone(gameContext);
 		clearOutOfSeasonPlantingJobs(gameContext, messageDispatcher);
 		clearWrongCropPlantingJob();
 		clearUnnavigableJobs(gameContext);
@@ -167,6 +169,36 @@ public class FarmPlotBehaviour extends RoomBehaviourComponent implements JobCrea
 			} else if (tileContainsCorrectCrop(tile, farmPlotComponent)) {
 				harvestCropIfApplicable(tile, messageDispatcher);
 			}
+		}
+	}
+
+	/**
+	 * A plot always has a crop: the one most of its tiles already grow (a plot drawn again over a field keeps it),
+	 * otherwise the default, wheat, seeds or not. With none it uprooted everything growing on it.
+	 */
+	private void chooseCropIfNone(GameContext gameContext) {
+		FarmPlotComponent farmPlotComponent = parent.getComponent(FarmPlotComponent.class);
+		if (farmPlotComponent == null || farmPlotComponent.getSelectedCrop() != null) {
+			return;
+		}
+		Map<PlantSpecies, Integer> growing = new HashMap<>();
+		for (GridPoint2 location : parent.getRoomTiles().keySet()) {
+			MapTile tile = gameContext.getAreaMap().getTile(location);
+			if (tile == null) {
+				continue;
+			}
+			for (Entity entity : tile.getEntities()) {
+				if (entity.getType().equals(EntityType.PLANT)
+						&& entity.getPhysicalEntityComponent().getAttributes() instanceof PlantEntityAttributes attributes
+						&& attributes.getSpecies().getPlantType() == PlantSpeciesType.CROP && attributes.getSpecies().getSeed() != null) {
+					growing.merge(attributes.getSpecies(), 1, Integer::sum);
+				}
+			}
+		}
+		PlantSpecies crop = growing.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey)
+				.orElse(farmPlotComponent.getDefaultCrop());
+		if (crop != null) {
+			farmPlotComponent.setSelectedCrop(crop);
 		}
 	}
 

@@ -40,6 +40,8 @@ public class FarmPlotTag extends Tag {
 			farmPlotComponent.setFarmingFloorMaterial(specifiedMaterial);
 		}
 
+		farmPlotComponent.setDefaultCrop(tagProcessingUtils.plantSpeciesDictionary.getByName(FarmPlotComponent.DEFAULT_CROP_NAME));
+
 		farmPlotBehaviour.setJobTypes(
 				tagProcessingUtils.jobTypeDictionary.getByName(args.get(2)),
 				tagProcessingUtils.jobTypeDictionary.getByName(args.get(3)),

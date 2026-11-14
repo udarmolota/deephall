@@ -47,7 +47,9 @@ public class FarmPlotWidget extends Table {
 				messageDispatcher.dispatchMessage(MessageType.ENTITY_ASSET_UPDATE_REQUIRED, seedItem);
 				SeedButton seedButton = new SeedButton(plantSpecies, seedItem, skin, tooltipFactory, messageDispatcher,
 						entityRenderer, i18nTranslator, soundAssetDictionary, managementSkin);
-				seedButton.onClick(() -> seedSelected(seedButton.isChecked() ? plantSpecies : null));
+				// Tapping the selected seed again keeps it: un-selecting left the plot with no crop, and a plot with no
+				// crop uproots what grows on it. The crop is changed by picking another one
+				seedButton.onClick(() -> seedSelected(plantSpecies));
 				seedButtons.add(seedButton);
 			}
 		}

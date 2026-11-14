@@ -18,6 +18,10 @@ public class FarmPlotComponent extends RoomComponent {
 	private FloorType farmingFloorType;
 	private GameMaterial farmingFloorMaterial;
 	private PlantSpecies selectedCrop;
+	// What a plot with nothing selected grows (FarmPlotBehaviour#chooseCropIfNone): a plot without a crop uprooted
+	// everything on it, a field of wheat included, when it was drawn again over it
+	public static final String DEFAULT_CROP_NAME = "Wheat";
+	private transient PlantSpecies defaultCrop;
 
 	public FarmPlotComponent(Room parent, MessageDispatcher messageDispatcher) {
 		super(parent, messageDispatcher);
@@ -34,6 +38,7 @@ public class FarmPlotComponent extends RoomComponent {
 		cloned.farmingFloorType = this.farmingFloorType;
 		cloned.farmingFloorMaterial = this.farmingFloorMaterial;
 		cloned.selectedCrop = this.selectedCrop;
+		cloned.defaultCrop = this.defaultCrop;
 		return cloned;
 	}
 
@@ -70,6 +75,14 @@ public class FarmPlotComponent extends RoomComponent {
 
 	public void setSelectedCrop(PlantSpecies selectedCrop) {
 		this.selectedCrop = selectedCrop;
+	}
+
+	public PlantSpecies getDefaultCrop() {
+		return defaultCrop;
+	}
+
+	public void setDefaultCrop(PlantSpecies defaultCrop) {
+		this.defaultCrop = defaultCrop;
 	}
 
 	public GameMaterial getFarmingFloorMaterial() {
@@ -110,6 +123,8 @@ public class FarmPlotComponent extends RoomComponent {
 				throw new InvalidSaveException("Could not find material by name " + materialName);
 			}
 		}
+
+		this.defaultCrop = relatedStores.plantSpeciesDictionary.getByName(DEFAULT_CROP_NAME);
 
 		String cropName = asJson.getString("crop");
 		if (cropName != null) {
