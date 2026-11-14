@@ -4,6 +4,7 @@ import technology.rocketjump.mountaincore.materials.model.GameMaterial;
 import technology.rocketjump.mountaincore.materials.model.GameMaterialType;
 import com.alibaba.fastjson.JSONObject;
 import com.badlogic.gdx.ai.msg.MessageDispatcher;
+import com.badlogic.gdx.math.Vector2;
 import technology.rocketjump.mountaincore.entities.model.Entity;
 import technology.rocketjump.mountaincore.entities.model.physical.item.ItemEntityAttributes;
 import technology.rocketjump.mountaincore.entities.tags.PerishableTag;
@@ -68,7 +69,9 @@ public class PerishableComponent implements InfrequentlyUpdatableComponent {
 			return;
 		}
 		double shelfLifeHours = tag.getShelfLifeDays(gameContext.getGameClock().getCurrentSeason()) * HOURS_IN_DAY;
-		MapTile tile = gameContext.getAreaMap().getTile(parentEntity.getLocationComponent().getWorldOrParentPosition());
+		// Null for food in nobody's hands and on no tile (being moved between containers): it still rots, unroofed
+		Vector2 position = parentEntity.getLocationComponent().getWorldOrParentPosition();
+		MapTile tile = position == null ? null : gameContext.getAreaMap().getTile(position);
 		if (tile != null && !tile.getRoof().getState().equals(TileRoofState.OPEN)) {
 			shelfLifeHours *= UNDER_ROOF_SHELF_LIFE_MULTIPLIER;
 		}
@@ -79,7 +82,7 @@ public class PerishableComponent implements InfrequentlyUpdatableComponent {
 			if (day != lastNotificationDay) {
 				lastNotificationDay = day;
 				messageDispatcher.dispatchMessage(MessageType.POST_NOTIFICATION, new Notification(NotificationType.FOOD_ROTTED,
-						parentEntity.getLocationComponent().getWorldOrParentPosition().cpy(), null));
+						position == null ? null : position.cpy(), null));
 			}
 			messageDispatcher.dispatchMessage(MessageType.DESTROY_ENTITY, parentEntity);
 		}
