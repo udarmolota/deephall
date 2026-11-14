@@ -76,6 +76,10 @@
         "materialName": "Deer Meat"
       },
       {
+        "itemTypeName": "Carcass-Meat-Medium",
+        "materialName": "Horse Meat"
+      },
+      {
         "itemTypeName": "Carcass-Meat-Small",
         "materialName": "Fox Meat"
       },
